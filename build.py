@@ -109,7 +109,7 @@ def merge_stories(stories):
 def render(stories, sources, failed, now, entries=None):
     reader_data = json.dumps(dict(
         stories=stories, entries=entries if entries is not None else stories,
-        sources=sources, refreshed=now.isoformat()
+        sources=sources, failed=failed, refreshed=now.isoformat()
     ), default=lambda value: value.isoformat()).replace('<', '\\u003c')
     rows = []
     for story in stories:
@@ -124,7 +124,7 @@ def render(stories, sources, failed, now, entries=None):
 <h2><a href="{escape(story['url'], quote=True)}">{escape(story['title'])}</a></h2>
 <div class="meta"><span class="source">{escape(' / '.join(story['sources']))}</span><span>{escape(urlsplit(story['url']).hostname)}</span>{stamp}{discussion}</div></li>''')
     options = ''.join(f'<option value="{escape(s["name"], quote=True)}">{escape(s["name"])}</option>' for s in sources)
-    warning = f'<aside role="status">Unavailable this refresh — {escape(", ".join(failed))}. Their stories will return after a successful refresh.</aside>' if failed else ''
+    warning = f'<aside id="source-warning" role="status">Unavailable this refresh — {escape(", ".join(failed))}. Their stories will return after a successful refresh.</aside>' if failed else ''
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Morning Reader</title><meta name="description" content="Your daily reading from Hacker News and engineering blogs.">

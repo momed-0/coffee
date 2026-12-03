@@ -12,7 +12,7 @@ RSS = b'''<rss version="2.0"><channel><title>HN</title>
 <item><title>Ask HN: What are you reading?</title><link>https://news.ycombinator.com/item?id=43</link><comments>https://news.ycombinator.com/item?id=43</comments></item>
 </channel></rss>'''
 ATOM = b'''<feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><entry><title>Engineering &amp; systems</title><link href="https://example.com/post"/><updated>2026-12-02T20:00:00Z</updated></entry></feed>'''
-HN = {'name': 'Hacker News', 'url': 'https://hnrss.org/frontpage'}
+HN = {'name': 'Hacker News', 'url': 'https://news.ycombinator.com/rss'}
 BLOG = {'name': 'Engineering', 'url': 'https://example.com/feed'}
 NOW = datetime(2026, 12, 3, tzinfo=timezone.utc)
 
@@ -58,6 +58,8 @@ class ReaderTests(unittest.TestCase):
                 build.build(config, root / 'dist')
             page = (root / 'dist/index.html').read_text()
             self.assertIn('Unavailable this refresh', page)
+            self.assertIn('id="source-warning"', page)
+            self.assertIn('"failed": ["Unavailable"]', page)
             self.assertIn('value="Local news"', page)
             self.assertIn('Local news', page)
             self.assertTrue((root / 'dist/assets/reader.js').exists())

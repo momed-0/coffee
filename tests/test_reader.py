@@ -14,7 +14,16 @@ CHROME = shutil.which('google-chrome') or shutil.which('chromium')
 @unittest.skipUnless(CHROME, 'Chrome is required for browser checks')
 class ReaderBrowserTests(unittest.TestCase):
     def test_live_board_and_failure(self):
-        hn = {'name': 'Hacker News', 'url': 'https://hnrss.org/frontpage'}
+        self.check_live_board('https://news.ycombinator.com/rss', ['Hacker News'])
+
+    def test_legacy_feed_preserves_other_source_warning(self):
+        self.check_live_board('https://hnrss.org/frontpage', ['Hacker News', 'Other blog'])
+
+    def test_live_board_without_build_failures(self):
+        self.check_live_board('https://news.ycombinator.com/rss', [])
+
+    def check_live_board(self, feed_url, failed):
+        hn = {'name': 'Hacker News', 'url': feed_url}
         blog = {'name': 'Blog', 'url': 'https://example.com/feed'}
         now = datetime(2026, 12, 3, tzinfo=timezone.utc)
         def story(title, day, sources):
@@ -22,9 +31,9 @@ class ReaderBrowserTests(unittest.TestCase):
                         date=now.replace(day=day), comments='')
         entries = [story('gone', 3, [hn['name']]), story('shared', 2, [hn['name']]),
                    story('shared', 1, [blog['name']]), story('blog', 2, [blog['name']])]
-        page = build.render(build.merge_stories(entries), [hn, blog], [], now, entries)
+        page = build.render(build.merge_stories(entries), [hn, blog], failed, now, entries)
         setup = r'''
-let offline = false;
+let offline = true;
 let requests = 0;
 const items = {
   1: {id: 1, title: '<b>new</b>', url: 'https://example.com/new', time: Date.parse('2026-12-01') / 1000, score: 1},
@@ -41,6 +50,23 @@ function assert(value, message) { if (!value) throw new Error(message); }
 function titles() { return [...list.querySelectorAll('h2')].map(node => node.textContent).join('|'); }
 (async () => {
   while (refreshing) await new Promise(resolve => setTimeout(resolve, 10));
+  const warning = document.querySelector('#source-warning');
+  const remainingFailures = data.failed.filter(name => name !== 'Hacker News');
+  if (data.failed.length) {
+    assert(warning && !warning.hidden, 'build warning retained while offline');
+    assert(warning.textContent.includes('Hacker News'), 'HN failure retained while offline');
+  } else {
+    assert(!warning, 'no build warning');
+  }
+  assert(titles().includes('gone'), 'build snapshot retained while offline');
+  offline = false;
+  await refreshBoard();
+  assert(JSON.stringify(data.failed) === JSON.stringify(remainingFailures), 'only HN failure cleared');
+  if (warning) {
+    assert(!warning.textContent.includes('Hacker News'), 'recovered HN warning removed');
+    assert(warning.hidden === !data.failed.length, 'warning visibility follows remaining failures');
+    if (data.failed.length) assert(warning.textContent.includes('Other blog'), 'other failure preserved');
+  }
   assert(titles() === '<b>new</b>|blog|shared|ask', 'mixed placement: ' + titles());
   assert(!list.querySelector('h2 b'), 'title must be text');
   assert(stories.find(story => story.title === 'shared').sources.join() === 'Blog', 'departed shared membership');

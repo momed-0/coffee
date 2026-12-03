@@ -6,7 +6,9 @@ const empty = document.querySelector('#empty');
 const status = document.querySelector('#hn-status');
 const hnSource = data.sources.find(source => {
   const url = new URL(source.url);
-  return url.hostname === 'hnrss.org' && url.pathname.replace(/\/$/, '') === '/frontpage';
+  const path = url.pathname.replace(/\/$/, '');
+  return (url.hostname === 'news.ycombinator.com' && path === '/rss') ||
+    (url.hostname === 'hnrss.org' && path === '/frontpage');
 });
 let stories = data.stories;
 let refreshed = data.refreshed;
@@ -126,6 +128,14 @@ async function refreshBoard() {
     refreshed = new Date().toISOString();
     status.textContent = `Hacker News refreshed ${new Date(refreshed).toLocaleString()}`;
     renderStories();
+    const warning = document.querySelector('#source-warning');
+    if (warning) {
+      data.failed = data.failed.filter(name => name !== hnSource.name);
+      warning.hidden = !data.failed.length;
+      warning.textContent = data.failed.length
+        ? `Unavailable this refresh — ${data.failed.join(', ')}. Their stories will return after a successful refresh.`
+        : '';
+    }
   } catch (error) {
     status.textContent = `Hacker News refresh unavailable. Showing snapshot from ${new Date(refreshed).toLocaleString()}.`;
   } finally {
