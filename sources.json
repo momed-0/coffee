@@ -1,0 +1,5 @@
+[
+  {"name": "Hacker News", "url": "https://hnrss.org/frontpage"},
+  {"name": "GitHub Engineering", "url": "https://github.blog/engineering/feed/"},
+  {"name": "Slack Engineering", "url": "https://slack.engineering/feed/"}
+]
