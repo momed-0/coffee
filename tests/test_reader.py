@@ -1,0 +1,80 @@
+"""Exercise the live reader in Chrome when it is installed."""
+from datetime import datetime, timezone
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+import build
+
+CHROME = shutil.which('google-chrome') or shutil.which('chromium')
+
+
+@unittest.skipUnless(CHROME, 'Chrome is required for browser checks')
+class ReaderBrowserTests(unittest.TestCase):
+    def test_live_board_and_failure(self):
+        hn = {'name': 'Hacker News', 'url': 'https://hnrss.org/frontpage'}
+        blog = {'name': 'Blog', 'url': 'https://example.com/feed'}
+        now = datetime(2026, 12, 3, tzinfo=timezone.utc)
+        def story(title, day, sources):
+            return dict(title=title, url=f'https://example.com/{title}', sources=sources,
+                        date=now.replace(day=day), comments='')
+        entries = [story('gone', 3, [hn['name']]), story('shared', 2, [hn['name']]),
+                   story('shared', 1, [blog['name']]), story('blog', 2, [blog['name']])]
+        page = build.render(build.merge_stories(entries), [hn, blog], [], now, entries)
+        setup = r'''
+let offline = false;
+let requests = 0;
+const items = {
+  1: {id: 1, title: '<b>new</b>', url: 'https://example.com/new', time: Date.parse('2026-12-01') / 1000, score: 1},
+  2: {id: 2, title: 'ask', time: Date.parse('2026-12-03') / 1000, score: 999}
+};
+window.fetch = async url => {
+  requests++;
+  if (offline) throw new Error('offline');
+  return {ok: true, json: async () => url.includes('topstories') ? [1, 2] : items[url.match(/item\/(\d+)/)[1]]};
+};
+'''
+        checks = '''
+function assert(value, message) { if (!value) throw new Error(message); }
+function titles() { return [...list.querySelectorAll('h2')].map(node => node.textContent).join('|'); }
+(async () => {
+  while (refreshing) await new Promise(resolve => setTimeout(resolve, 10));
+  assert(titles() === '<b>new</b>|blog|shared|ask', 'mixed placement: ' + titles());
+  assert(!list.querySelector('h2 b'), 'title must be text');
+  assert(stories.find(story => story.title === 'shared').sources.join() === 'Blog', 'departed shared membership');
+  assert(stories.find(story => story.title === 'shared').date.startsWith('2026-12-01'), 'blog publication date');
+  assert(!stories.some(story => story.title === 'gone'), 'departed story removed');
+  select.value = 'Hacker News';
+  select.dispatchEvent(new Event('change'));
+  assert(titles() === '<b>new</b>|ask', 'HN board order');
+  select.value = 'Blog';
+  select.dispatchEvent(new Event('change'));
+  while (refreshing) await new Promise(resolve => setTimeout(resolve, 10));
+  assert(titles() === 'blog|shared', 'filter preserved during fetch');
+  assert(status.hidden, 'HN status hidden for blog');
+  offline = true;
+  select.value = 'Hacker News';
+  select.dispatchEvent(new Event('change'));
+  while (refreshing) await new Promise(resolve => setTimeout(resolve, 10));
+  assert(titles() === '<b>new</b>|ask', 'last successful board retained');
+  assert(status.textContent.includes('snapshot from'), 'failure timestamp');
+  const shared = mergeBoard(data.entries, [{title: 'shared', url: 'https://example.com/shared', sources: ['Hacker News'], date: null, comments: 'https://news.ycombinator.com/item?id=3', rank: 0}], 'Hacker News');
+  assert(shared.filter(story => story.url.endsWith('/shared')).length === 1, 'shared duplicate');
+  assert(shared.find(story => story.title === 'shared').sources.length === 2, 'shared membership');
+  document.body.dataset.result = 'passed';
+})().catch(error => { document.body.dataset.result = error.message; });
+'''
+        script = (build.ROOT / 'assets/reader.js').read_text()
+        page = page.replace('<script src="assets/reader.js" defer></script>', '')
+        page = page.replace('</body>', f'<script>{setup}</script><script>{script}</script><script>{checks}</script></body>')
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'test.html'
+            path.write_text(page)
+            result = subprocess.run([CHROME, '--headless', '--no-sandbox', '--disable-gpu',
+                                     f'--user-data-dir={directory}/chrome',
+                                     '--virtual-time-budget=5000', '--dump-dom', path.as_uri()],
+                                    capture_output=True, text=True, timeout=25)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('data-result="passed"', result.stdout, result.stdout[-3000:])

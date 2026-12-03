@@ -10,7 +10,7 @@ python3 build.py
 python3 -m http.server 8000 --directory dist
 ```
 
-Open http://localhost:8000. Building requires internet access to the configured feeds. The generated page includes all returned entries and sorts undated articles last. Dates are displayed in UTC. Rebuild to collect new articles.
+Open http://localhost:8000. Building requires internet access to the configured feeds. The generated page includes all returned entries and sorts undated articles last. Dates are displayed in UTC. Rebuild to collect new blog articles. With JavaScript enabled, opening All sources or Hacker News fetches the current first 30 HN entries in front-page order. In All sources, HN stories fill the HN positions in the date-sorted timeline. Blog filters sort by publication date. Stories stay in place while you read. Vote counts are hidden. If the live fetch fails, the last available snapshot stays visible with its timestamp.
 
 ## Add a source
 
@@ -31,6 +31,6 @@ The source filter updates automatically. Use the publication's feed URL. A regul
 
 The included workflow refreshes daily at 00:30 UTC, around 6 a.m. IST, and after pushes. GitHub can delay scheduled runs. Public repository schedules are automatically disabled after 60 days without repository activity. Re-enable the workflow in Actions when needed.
 
-A failed source is identified on the page while other sources publish normally. If every feed fails, the build exits unsuccessfully and the previous deployment stays live. The last refresh time lets you check freshness. Each build uses the current feed contents, so a daily HN snapshot captures stories present when the job runs.
+A failed source is identified on the page while other sources publish normally. If every feed fails, the build exits unsuccessfully and the previous deployment stays live. The last refresh time lets you check freshness. Each build provides an initial snapshot from the current feed contents. The browser refreshes HN through its public API when an HN-containing view opens. Configured hnrss.org/frontpage sources receive this behavior.
 
 The initial sources are HN RSS, GitHub Engineering, and Slack Engineering. Live endpoints must be verified by a successful network-enabled build. The Google Fonts stylesheet is optional for typography, with local font fallbacks.

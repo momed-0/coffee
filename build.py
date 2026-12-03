@@ -106,7 +106,11 @@ def merge_stories(stories):
     return sorted(merged.values(), key=lambda story: story['date'] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
 
 
-def render(stories, sources, failed, now):
+def render(stories, sources, failed, now, entries=None):
+    reader_data = json.dumps(dict(
+        stories=stories, entries=entries if entries is not None else stories,
+        sources=sources, refreshed=now.isoformat()
+    ), default=lambda value: value.isoformat()).replace('<', '\\u003c')
     rows = []
     for story in stories:
         date = story['date']
@@ -128,7 +132,9 @@ def render(stories, sources, failed, now):
 <body><main><header><a class="brand" href="./">Morning Reader<span aria-hidden="true">.</span></a>
 <p class="intro">A few good things to read.</p><p class="updated">Last refreshed <time datetime="{now.isoformat()}">{now.strftime('%d %b %Y · %H:%M UTC')}</time> · Daily around 6 a.m. IST</p></header>
 {warning}<section aria-label="Articles"><div class="toolbar"><p id="count" role="status">{len(stories)} articles</p><div id="filter" hidden><label for="source">Source</label><select id="source"><option value="">All sources</option>{options}</select></div></div>
+<p id="hn-status" class="updated" role="status" hidden></p>
 <ul class="stories">{''.join(rows)}</ul><p id="empty" {'hidden' if stories else ''}>No articles available for this source.</p></section>
+<script id="reader-data" type="application/json">{reader_data}</script>
 <footer>Collected from {len(sources)} sources. Read articles and join discussions at the original sites.</footer></main></body></html>'''
 
 
@@ -145,7 +151,7 @@ def build(sources_path, output):
             print(f'Failed {source["name"]}: {error}', file=sys.stderr)
     if successes == 0:
         raise RuntimeError('All feeds failed. Previous output preserved.')
-    html = render(merge_stories(stories), sources, failed, datetime.now(timezone.utc))
+    html = render(merge_stories(stories), sources, failed, datetime.now(timezone.utc), entries=stories)
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / 'assets', output / 'assets', dirs_exist_ok=True)
     temporary = output / 'index.html.tmp'
