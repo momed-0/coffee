@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import tempfile
@@ -28,6 +29,16 @@ class ReaderTests(unittest.TestCase):
         self.assertIn('HN discussion', page)
         self.assertEqual(page.count('href="https://news.ycombinator.com/item?id=43"'), 1)
         self.assertIn('&quot;Engineering&quot;', page)
+        links = []
+        parser = HTMLParser()
+        parser.handle_starttag = lambda tag, attrs: links.append(dict(attrs)) if tag == 'a' else None
+        parser.feed(page)
+        for link in links:
+            if link['href'] == './':
+                self.assertNotIn('target', link)
+            else:
+                self.assertEqual(link.get('target'), '_blank')
+                self.assertEqual(set(link.get('rel', '').split()), {'noopener', 'noreferrer'})
 
     def test_untrusted_titles_and_links(self):
         data = b'<rss><channel><item><title>&lt;script&gt;bad&lt;/script&gt;</title><link>https://example.com</link></item><item><title>Bad</title><link>javascript:alert(1)</link></item></channel></rss>'

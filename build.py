@@ -118,10 +118,10 @@ def render(stories, sources, failed, now, entries=None):
         discussion = ''
         if story['comments'] and story['comments'] != story['url']:
             label = 'HN discussion' if urlsplit(story['comments']).hostname == 'news.ycombinator.com' else 'Discussion'
-            discussion = f'<a class="discussion" href="{escape(story["comments"], quote=True)}">{label}</a>'
+            discussion = f'<a class="discussion" href="{escape(story["comments"], quote=True)}" target="_blank" rel="noopener noreferrer">{label}</a>'
         membership = escape(json.dumps(story['sources']), quote=True)
         rows.append(f'''<li class="story" data-sources="{membership}">
-<h2><a href="{escape(story['url'], quote=True)}">{escape(story['title'])}</a></h2>
+<h2><a href="{escape(story['url'], quote=True)}" target="_blank" rel="noopener noreferrer">{escape(story['title'])}</a></h2>
 <div class="meta"><span class="source">{escape(' / '.join(story['sources']))}</span><span>{escape(urlsplit(story['url']).hostname)}</span>{stamp}{discussion}</div></li>''')
     options = ''.join(f'<option value="{escape(s["name"], quote=True)}">{escape(s["name"])}</option>' for s in sources)
     warning = f'<aside id="source-warning" role="status">Unavailable this refresh — {escape(", ".join(failed))}. Their stories will return after a successful refresh.</aside>' if failed else ''

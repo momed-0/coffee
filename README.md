@@ -12,6 +12,8 @@ python3 -m http.server 8000 --directory dist
 
 Open http://localhost:8000. Building requires internet access to the configured feeds. The generated page includes all returned entries and sorts undated articles last. Dates are displayed in UTC. Rebuild to collect new blog articles. With JavaScript enabled, opening All sources or Hacker News fetches the current first 30 HN entries in front-page order. In All sources, HN stories fill the HN positions in the date-sorted timeline. Blog filters sort by publication date. Stories stay in place while you read. Vote counts are hidden. If the live fetch fails, the last available snapshot stays visible with its timestamp.
 
+Article and discussion links open in new tabs. Visited entry titles turn muted lavender according to your browser history; clearing history can remove these marks.
+
 ## Add a source
 
 Add an object to `sources.json`, with a unique name and the RSS 2.0 or Atom feed URL, then rebuild or push to GitHub.

@@ -69,6 +69,8 @@ function renderStories() {
     const heading = element('h2', '');
     const link = element('a', story.title);
     link.href = story.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     heading.append(link);
     const meta = element('div', '', 'meta');
     meta.append(element('span', story.sources.join(' / '), 'source'), element('span', new URL(story.url).hostname));
@@ -82,6 +84,8 @@ function renderStories() {
     if (story.comments && story.comments !== story.url) {
       const discussion = element('a', new URL(story.comments).hostname === 'news.ycombinator.com' ? 'HN discussion' : 'Discussion', 'discussion');
       discussion.href = story.comments;
+      discussion.target = '_blank';
+      discussion.rel = 'noopener noreferrer';
       meta.append(discussion);
     }
     row.append(heading, meta);

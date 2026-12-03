@@ -48,6 +48,13 @@ window.fetch = async url => {
         checks = '''
 function assert(value, message) { if (!value) throw new Error(message); }
 function titles() { return [...list.querySelectorAll('h2')].map(node => node.textContent).join('|'); }
+function checkLinks() {
+  for (const link of list.querySelectorAll('a')) {
+    assert(link.target === '_blank', 'story links open new tabs');
+    assert(link.relList.contains('noopener') && link.relList.contains('noreferrer'), 'safe new-tab links');
+  }
+  assert(!document.querySelector('.brand').target, 'home link stays in current tab');
+}
 (async () => {
   while (refreshing) await new Promise(resolve => setTimeout(resolve, 10));
   const warning = document.querySelector('#source-warning');
@@ -59,6 +66,7 @@ function titles() { return [...list.querySelectorAll('h2')].map(node => node.tex
     assert(!warning, 'no build warning');
   }
   assert(titles().includes('gone'), 'build snapshot retained while offline');
+  checkLinks();
   offline = false;
   await refreshBoard();
   assert(JSON.stringify(data.failed) === JSON.stringify(remainingFailures), 'only HN failure cleared');
@@ -69,6 +77,7 @@ function titles() { return [...list.querySelectorAll('h2')].map(node => node.tex
   }
   assert(titles() === '<b>new</b>|blog|shared|ask', 'mixed placement: ' + titles());
   assert(!list.querySelector('h2 b'), 'title must be text');
+  checkLinks();
   assert(stories.find(story => story.title === 'shared').sources.join() === 'Blog', 'departed shared membership');
   assert(stories.find(story => story.title === 'shared').date.startsWith('2026-12-01'), 'blog publication date');
   assert(!stories.some(story => story.title === 'gone'), 'departed story removed');
@@ -79,6 +88,7 @@ function titles() { return [...list.querySelectorAll('h2')].map(node => node.tex
   select.dispatchEvent(new Event('change'));
   while (refreshing) await new Promise(resolve => setTimeout(resolve, 10));
   assert(titles() === 'blog|shared', 'filter preserved during fetch');
+  checkLinks();
   assert(status.hidden, 'HN status hidden for blog');
   offline = true;
   select.value = 'Hacker News';
